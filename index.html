@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Elite Pharmacy Cashier</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#f5f7f6;--card:#fff;--tx:#14201b;--mu:#66756e;--br:#dde5e1;--pr:#0f7a5c;--prt:#fff;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#101513;--card:#19211e;--tx:#e8efec;--mu:#93a39b;--br:#2b3732;--pr:#3fbf98;--prt:#06140f;--bad:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif;max-width:640px;margin-inline:auto;padding:12px}
+h1{font-size:18px;margin:4px 0 8px}h2{font-size:15px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--br);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--br);border-radius:10px;padding:11px 12px;min-height:44px;width:100%}
+button{cursor:pointer;font-weight:600}button.p,button.on{background:var(--pr);color:var(--prt);border-color:var(--pr)}button.d{color:var(--bad)}
+button.s{width:auto;min-height:34px;padding:4px 10px;font-size:13px;flex:0 0 auto}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{padding:8px 4px;flex:1 1 28%}
+.big{font-size:22px;font-weight:700;direction:ltr;text-align:center}.k{color:var(--mu);font-size:13px;text-align:center}
+.it{border-top:1px solid var(--br);padding:9px 0;font-size:14px}.it:first-child{border-top:0}.mu{color:var(--mu);font-size:12px}
+.bad{color:var(--bad)}label{display:block;font-size:13px;color:var(--mu);margin-top:8px}.ltr{direction:ltr;unicode-bidi:embed}
+#toast{position:fixed;inset-inline:12px;bottom:14px;background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:10px;text-align:center;z-index:30}
+#modal{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+#modal .card{width:100%;max-width:420px;margin:0}
+</style>
+</head>
+<body>
+<h1>Elite Pharmacy Cashier</h1>
+
+<div class="card" id="login" hidden>
+<label>اسم المستخدم (أو البريد الإلكتروني)</label><input id="em" autocomplete="username" autocapitalize="none" class="ltr">
+<label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" class="ltr">
+<div style="height:10px"></div><button class="p" id="go">دخول</button>
+<div style="height:8px"></div><button id="tosu">مستخدم جديد؟ إنشاء حساب</button>
+<div style="height:8px"></div><button id="toforgot" class="s" style="width:100%">نسيت كلمة المرور؟</button>
+</div>
+<div class="card" id="signup" hidden>
+<h2>إنشاء حساب جديد</h2>
+<label>اسم المستخدم (إنجليزي، 3 إلى 30، مثال: dr.alaa)</label><input id="su_u" autocapitalize="none" autocomplete="off" class="ltr">
+<label>البريد الإلكتروني</label><input id="su_e" type="email" autocapitalize="none" autocomplete="email" class="ltr">
+<label>اختر كلمة المرور (8 أحرف على الأقل)</label><input id="su_p" type="password" autocomplete="new-password" class="ltr">
+<label>أعد كتابة كلمة المرور</label><input id="su_p2" type="password" autocomplete="new-password" class="ltr">
+<div style="height:10px"></div><button class="p" id="dosu">إنشاء الحساب</button>
+<div style="height:8px"></div><button id="sub">رجوع لتسجيل الدخول</button>
+</div>
+<div class="card" id="forgot" hidden>
+<h2>استعادة كلمة المرور</h2>
+<label>اسم المستخدم أو البريد الإلكتروني</label><input id="fg_u" autocapitalize="none" autocomplete="off" class="ltr">
+<div style="height:10px"></div><button class="p" id="dofg">أرسل رابط الاستعادة إلى بريدي</button>
+<div style="height:8px"></div><button id="fgback">رجوع لتسجيل الدخول</button>
+</div>
+<div class="card" id="reset" hidden>
+<h2>كلمة مرور جديدة</h2>
+<label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="rs_p" type="password" autocomplete="new-password" class="ltr">
+<label>أعد كتابتها</label><input id="rs_p2" type="password" autocomplete="new-password" class="ltr">
+<div style="height:10px"></div><button class="p" id="dors">حفظ كلمة المرور</button>
+</div>
+<div class="card" id="pend" hidden>حسابك غير مفعّل بعد. تواصل مع المدير لتفعيله.<div style="height:8px"></div><button id="lo2">تسجيل الخروج</button></div>
+
+<div id="app" hidden>
+<div class="card row"><span id="who"></span><button class="s" id="lo">خروج</button></div>
+<div class="tabs"><button data-t="t1" class="on">الخزنة</button><button data-t="t2">الشيفتات</button><button data-t="t3">التدقيق</button><button data-t="t4">الموظفون</button><button data-t="t6">اليومي</button></div>
+<section id="t1">
+<div class="card" id="pendBox" hidden></div>
+<div class="card" id="shiftBox"></div>
+<div class="card" id="memBox" hidden></div>
+<div class="row" id="modeBox" hidden style="margin-bottom:12px"><button data-md="sale" class="on">بيع</button><button data-md="ret">مرتجع</button></div>
+<div class="card" id="saleBox" hidden>
+<h2>تسجيل إيراد جديد</h2>
+<div class="row" id="mth"><button data-m="cash" class="on">كاش</button><button data-m="visa">فيزا</button><button data-m="mixed">مختلط</button></div>
+<label id="l1">المبلغ بالجنيه</label><input id="a1" inputmode="decimal" placeholder="0.00" class="ltr">
+<div id="w2" hidden><label>مبلغ الفيزا</label><input id="a2" inputmode="decimal" placeholder="0.00" class="ltr"></div>
+<div style="height:10px"></div><button class="p" id="addS">تسجيل البيع</button>
+</div>
+<div class="card" id="retForm" hidden><h2>تسجيل مرتجع</h2><div class="mu">يُخصم من إجمالي الشيفت والدرج.</div>
+<label>العملية الأصلية المراد إرجاعها</label><input id="r_q" placeholder="ابحث بالمبلغ أو الوقت أو رقم العملية" autocomplete="off"><div style="height:6px"></div><select id="r_s"></select><div class="mu" id="r_h"></div>
+<label>مرتجع كاش</label><input id="r_c" inputmode="decimal" placeholder="0.00" class="ltr">
+<label>مرتجع فيزا</label><input id="r_v" inputmode="decimal" placeholder="0.00" class="ltr">
+<label>سبب المرتجع (إلزامي)</label><input id="r_r">
+<div style="height:10px"></div><button class="p" id="addR">تسجيل المرتجع</button></div>
+<div class="card"><h2>عمليات الشيفت</h2><div id="sl"></div></div>
+</section>
+<section id="t2" hidden><div class="card" id="shl"></div></section>
+<section id="t3" hidden><div class="card">
+<input id="q" placeholder="بحث: تاريخ، موظف، إجراء، سبب…"><div id="pfw" hidden style="margin-top:8px"><select id="pf"></select></div><div class="mu" id="psum" style="margin-top:6px"></div><div style="height:8px"></div>
+<div class="row"><button id="csv">تصدير CSV</button><button id="ver">فحص سلامة السجل</button></div>
+<div id="al" style="margin-top:8px"></div></div></section>
+<section id="t4" hidden><div class="card"><h2>الموظفون</h2><div id="stl"></div>
+<div class="mu" id="sthelp" hidden>لإضافة موظف جديد استخدم «دعوة موظف جديد» أدناه، وهو يسجّل بنفسه ويختار كلمة مروره.</div></div>
+<div class="card" id="invbox" hidden><h2>دعوة موظف جديد</h2>
+<div class="mu">أعطِ الموظف اسم المستخدم والرمز ليسجّل ويختار كلمة مروره بنفسه. الدعوة صالحة 7 أيام ولمرة واحدة.</div>
+<label>اسم المستخدم (إنجليزي، مثال: dr.alaa)</label><input id="iu" class="ltr" autocapitalize="none" autocomplete="off">
+<label>الاسم الظاهر في التطبيق</label><input id="iname" placeholder="Dr. Alaa" autocomplete="off">
+<label>الصلاحية</label><select id="irole"><option value="user">مستخدم</option><option value="admin">أدمن</option><option value="manager">مدير</option></select>
+<label>رمز الدعوة (6 أحرف أو أرقام على الأقل)</label><input id="ic" class="ltr" autocomplete="off">
+<div style="height:10px"></div><button class="p" id="ib">إنشاء الدعوة</button>
+<div id="invl" style="margin-top:8px"></div></div></section>
+<section id="t6" hidden><div class="card"><h2>إجمالي الدخل اليومي</h2><div class="mu">صافي بعد خصم المرتجعات، بتوقيت القاهرة، ولا يشمل العمليات والشيفتات المحذوفة.</div><div id="dyl" style="margin-top:8px"></div></div></section>
+</div>
+
+<div id="modal" hidden><div class="card"><h2 id="mt"></h2><div id="mf"></div><div style="height:12px"></div><div class="row"><button class="p" id="mok">حفظ</button><button id="mcx">إلغاء</button></div></div></div>
+<div id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script>
+
+const INVITES=false; // الدعوات بالرمز معطلة
+const SIGNUP=true; // التسجيل الذاتي: اسم مستخدم + بريد + كلمة مرور، ثم يفعّله الأدمن أو المدير
+if(SUPABASE_URL.startsWith('PASTE')||SUPABASE_KEY.startsWith('PASTE')){document.body.insertAdjacentHTML('beforeend','<div class="card bad">لم يتم لصق رابط المشروع أو المفتاح داخل ملف config.js بعد.</div>');throw new Error('missing config')}
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let me=null,P=[],SH=[],SA=[],AU=[],INV=[],MEM=[],DT=null,RT=[],pendR=null,mode='sale',method='cash',pend=null,timer=null,showDel=false;const opn=new Set();
+const $=i=>document.getElementById(i);
+let recovering=location.hash.includes('type=recovery');
+const HIDE_ALL=()=>['login','signup','forgot','reset','pend','app'].forEach(i=>$(i).hidden=true);
+sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){recovering=true;HIDE_ALL();$('reset').hidden=false}});
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function num(s){let t=String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[,٬\s]/g,'');if(t==='')return 0;const n=Number(t);return isFinite(n)&&n>=0?Math.round(n*100)/100:NaN}
+const money=n=>Number(n||0).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt=t=>t?new Date(t).toLocaleString('en-GB',{timeZone:'Africa/Cairo',dateStyle:'short',timeStyle:'short'}):'-';
+const RL={manager:'مدير',admin:'أدمن',user:'مستخدم'};
+const TL={morning:'صباحي',evening:'مسائي',night:'ليلي'};
+const uemail=u=>{u=u.trim().toLowerCase();return u.includes('@')?u:u+'@elite.local'};
+const pidSel=()=>me.role==='user'?me.id:$('pf').value;
+function canEdit(x){if(x.is_return)return false;const s=SH.find(h=>h.id===x.shift_id);if(!s||s.deleted)return false;if(me.role==='user')return s.status==='open'&&x.staff_id===me.id;return true}
+function canVoid(x){const s=SH.find(h=>h.id===x.shift_id);if(!s||s.deleted)return false;if(s.status==='closed')return me.role!=='user';return me.role!=='user'||x.staff_id===me.id}
+const day=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+const nm=id=>(P.find(p=>p.id===id)||{}).name||'؟';
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,4000)}
+const cur=()=>SH.find(s=>s.status==='open'&&!s.deleted);
+const live=id=>SA.filter(x=>x.shift_id===id&&!x.voided);
+function tot(id){let c=0,v=0;const l=live(id);l.forEach(x=>{c+=+x.cash;v+=+x.visa});return{c,v,t:c+v,n:l.length}}
+
+async function loadRet(){if(!me){RT=[];return}const r=await sb.rpc('returnable_sales',{p_days:60});RT=r.error?[]:r.data}
+async function loadDaily(){if(!me||me.role==='user'){DT=null;return}const r=await sb.rpc('daily_totals',{p_days:60});DT=r.error?'err':r.data}
+async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args);if(error)throw new Error(error.message);await load();return data}
+async function load(){
+ const[a,b,c,d,e,f]=await Promise.all([sb.from('profiles').select('*'),sb.from('shifts').select('*').order('opened_at',{ascending:false}).limit(100),
+  sb.from('sales').select('*').order('created_at',{ascending:false}).limit(2000),sb.from('audit_log').select('*').order('id',{ascending:false}).limit(2000),(INVITES?sb.from('invites').select('username,name,role,created_at,expires_at,used,used_at').order('created_at',{ascending:false}):Promise.resolve({data:[]})),sb.from('shift_members').select('*')]);
+ if(a.error||b.error||c.error||d.error)return;
+ P=a.data;SH=b.data;SA=c.data;AU=d.data;INV=e.error?[]:e.data;MEM=f.error?[]:f.data;if(me){await loadDaily();await loadRet()}render();
+}
+function modal(title,fields,ok){
+ $('mt').textContent=title;
+ $('mf').innerHTML=fields.map(f=>'<label>'+esc(f.l)+(f.o?'<select id="f_'+f.id+'">'+f.o.map(o=>'<option value="'+esc(o[0])+'"'+(o[0]==f.v?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>':'<input id="f_'+f.id+'" value="'+esc(f.v==null?'':f.v)+'"'+(f.n?' inputmode="decimal" class="ltr"':'')+'>')+'</label>').join('');
+ $('modal').hidden=false;
+ $('mok').onclick=async()=>{const v={};fields.forEach(f=>v[f.id]=$('f_'+f.id).value.trim());
+  try{await ok(v);$('modal').hidden=true}catch(e){toast(e.message)}};
+}
+$('mcx').onclick=()=>$('modal').hidden=true;
+
+function saleRow(x){if(me.role==='user'&&x.voided)return '';return '<div class="it"><b class="ltr'+(x.is_return?' bad':'')+'">'+money(x.total)+' EGP</b>'+(x.is_return?' <span class="bad">مرتجع'+(x.return_of?' على #'+x.return_of.slice(0,6):'')+(x.return_reason?': '+esc(x.return_reason):'')+'</span>':'')+(x.voided?' <span class="bad">(محذوفة)</span>':'')+' · كاش '+money(x.cash)+' / فيزا '+money(x.visa)+'<div class="mu">'+esc(nm(x.staff_id))+' · '+fmt(x.created_at)+' · #'+x.id.slice(0,6)+(x.last_edit_reason&&me.role!=='user'?' · '+esc(x.last_edit_reason):'')+'</div>'+(x.voided?'':'<div class="row" style="margin-top:4px;justify-content:flex-start">'+(canEdit(x)?'<button class="s" data-a="edit" data-id="'+x.id+'">تعديل</button>':'')+(canVoid(x)?'<button class="s d" data-a="void" data-id="'+x.id+'">حذف</button>':'')+'</div>')+'</div>'}
+function render(){
+ if(!me)return;
+ $('who').textContent=me.name+' · '+RL[me.role];
+ document.querySelectorAll('.tabs [data-t="t3"],.tabs [data-t="t4"],.tabs [data-t="t6"]').forEach(b=>b.hidden=me.role==='user');
+ const sh=cur(),b=$('shiftBox');
+ if(sh){const t=tot(sh.id);b.innerHTML='<div class="row"><div><div class="k">الكاش</div><div class="big">'+money(t.c)+'</div></div><div><div class="k">الفيزا</div><div class="big">'+money(t.v)+'</div></div></div><div class="k" style="margin-top:8px">إجمالي الشيفت</div><div class="big">'+money(t.t)+' EGP</div><div class="mu" style="text-align:center">'+(sh.shift_type?TL[sh.shift_type]+' · ':'')+'المسؤول عن الخزنة: '+esc(nm(sh.opened_by))+' · فُتح '+fmt(sh.opened_at)+'</div><div style="height:10px"></div>'+(me.role!=='user'||sh.opened_by===me.id?'<button class="d" data-a="close">إغلاق الشيفت</button>'+(me.role!=='user'?'<div style="height:6px"></div><button data-a="closep">إغلاق بدون جرد (بانتظار الجرد)</button>':''):'<div class="mu" style="text-align:center">يغلق الشيفت المسؤول عن الخزنة ('+esc(nm(sh.opened_by))+'). إن لم يكن موجوداً، اطلب من الأدمن أو المدير إغلاقه</div>')}
+ else b.innerHTML='<div class="k">لا يوجد شيفت مفتوح</div><div style="height:8px"></div><button class="p" data-a="open">فتح شيفت</button>';
+ $('modeBox').hidden=!sh;$('saleBox').hidden=!sh||mode==='ret';
+ const pb=$('pendBox'),pl=SH.filter(s=>s.status==='closed'&&s.count_pending&&!s.deleted&&(me.role!=='user'||s.opened_by===me.id));
+ pb.hidden=!pl.length;
+ pb.innerHTML=pl.length?'<h2 class="bad">شيفتات بانتظار الجرد</h2>'+pl.map(s=>'<div class="it row"><span>'+(s.shift_type?TL[s.shift_type]+' · ':'')+fmt(s.opened_at)+' <span class="mu">أُغلق بواسطة '+esc(nm(s.closed_by))+' · '+fmt(s.closed_at)+'</span></span><button class="s p" data-a="cnt" data-id="'+s.id+'">إدخال الجرد</button></div>').join(''):'';
+ const mb=$('memBox');
+ if(sh){const ms=MEM.filter(m=>m.shift_id===sh.id),pr=ms.filter(m=>!m.left_at);mb.hidden=false;
+  mb.innerHTML='<h2>الحاضرون في الشيفت ('+pr.length+')</h2>'+(ms.length?ms.map(m=>'<div class="it row"><span>'+esc(nm(m.staff_id))+' <span class="mu">'+(m.left_at?'غادر '+fmt(m.left_at):'حاضر منذ '+fmt(m.joined_at))+'</span></span>'+(!m.left_at?((m.staff_id===me.id?'<button class="s" data-a="leave">مغادرة</button>':'')+(me.role!=='user'&&m.staff_id!==me.id?'<button class="s d" data-a="mleave" data-id="'+m.staff_id+'">تسجيل مغادرة</button>':'')):'')+'</div>').join(''):'<div class="mu">لم يسجل أحد عملية بعد</div>')}else mb.hidden=true;
+ const l=sh?SA.filter(x=>x.shift_id===sh.id&&(me.role!=='user'||!x.voided)):[];
+ $('sl').innerHTML=l.length?l.map(saleRow).join(''):'<div class="mu">لا توجد عمليات بعد</div>';
+ const mg=me.role!=='user',ad=me.role!=='user',vis=SH.filter(s=>!s.deleted||showDel);
+ $('shl').innerHTML='<h2>الشيفتات</h2>'+(mg?'<button class="s" data-a="showdel" style="margin-bottom:6px">'+(showDel?'إخفاء المحذوفة':'إظهار المحذوفة')+'</button>':'')+(vis.length?vis.map(s=>{const t=tot(s.id);
+  const dc=s.status==='closed'&&!s.count_pending?+s.counted_cash-t.c:0,dv=s.status==='closed'&&!s.count_pending?+s.counted_visa-t.v:0;
+  const d=s.status==='closed'&&s.count_pending?'<div class="bad"><b>بانتظار الجرد</b></div><div class="mu">أغلقه '+esc(nm(s.closed_by))+' · '+fmt(s.closed_at)+(s.note?' · '+esc(s.note):'')+'</div>':s.status==='closed'?'<div>فرق الكاش: <b class="ltr '+(dc?'bad':'')+'">'+money(dc)+'</b> · فرق الفيزا: <b class="ltr '+(dv?'bad':'')+'">'+money(dv)+'</b></div><div class="mu">أغلقه '+esc(nm(s.closed_by))+' · '+fmt(s.closed_at)+(s.note?' · '+esc(s.note):'')+(s.counted_at?' · جرد: '+esc(nm(s.counted_by))+' '+fmt(s.counted_at):'')+'</div>':'<div class="mu">مفتوح</div>';
+  const dl=s.deleted?'<div class="bad">شيفت محذوف · '+esc(nm(s.deleted_by))+' · '+fmt(s.deleted_at)+' · '+esc(s.delete_reason)+'</div>':'';
+  const bt='<div class="row" style="margin-top:6px;justify-content:flex-start"><button class="s" data-a="exp" data-id="'+s.id+'">'+(opn.has(s.id)?'إخفاء العمليات':'عرض العمليات')+'</button>'+(!s.deleted&&s.status==='closed'&&ad?'<button class="s" data-a="addc" data-id="'+s.id+'">+ إضافة عملية</button>':'')+(mg?(s.deleted?'<button class="s" data-a="resh" data-id="'+s.id+'">استعادة</button><button class="s d" data-a="purge" data-id="'+s.id+'">حذف نهائي</button>':'<button class="s d" data-a="delsh" data-id="'+s.id+'">حذف الشيفت</button>'):'')+'</div>';
+  const sl=opn.has(s.id)?'<div style="margin-top:6px">'+(SA.filter(x=>x.shift_id===s.id&&(me.role!=='user'||!x.voided)).map(saleRow).join('')||'<div class="mu">لا توجد عمليات</div>')+'</div>':'';
+  return '<div class="it"'+(s.deleted?' style="opacity:.65"':'')+'><b>'+(s.shift_type?TL[s.shift_type]+' · ':'')+esc(nm(s.opened_by))+'</b> · '+fmt(s.opened_at)+'<div>كاش '+money(t.c)+' · فيزا '+money(t.v)+' · الإجمالي <b>'+money(t.t)+'</b> ('+t.n+')</div>'+d+dl+bt+sl+'</div>'}).join(''):'<div class="mu">لا توجد شيفتات</div>');
+ $('pfw').hidden=me.role==='user';
+ if(me.role!=='user'){const pf=$('pf'),k=P.map(p=>p.id+p.name).join('|');if(pf.dataset.k!==k){const v=pf.value;pf.dataset.k=k;pf.innerHTML='<option value="">كل الموظفين</option>'+P.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');pf.value=v}}
+ const pid=pidSel(),ms=SA.filter(x=>x.staff_id===pid&&!x.voided);
+ $('psum').textContent=pid?'عدد العمليات: '+ms.length+' · إجمالي مبيعاته: '+money(ms.reduce((a,x)=>a+ +x.total,0))+' EGP':'';
+ const q=$('q').value.trim().toLowerCase(),al=AU.filter(a=>(!pid||a.actor_id===pid)&&(!q||(fmt(a.at)+' '+a.actor_name+' '+a.action+' '+a.detail+' '+a.id).toLowerCase().includes(q)));
+ $('al').innerHTML=al.length?al.slice(0,200).map(a=>'<div class="it"><b>'+esc(a.action)+'</b> · '+esc(a.actor_name)+'<div>'+esc(a.detail)+'</div><div class="mu">'+fmt(a.at)+' · #'+a.id+'</div></div>').join(''):'<div class="mu">لا توجد نتائج</div>';
+$('retForm').hidden=!sh||mode!=='ret';
+ if(sh&&mode==='ret'){const rs=$('r_s'),op=RT.filter(x=>+x.rem_cash+ +x.rem_visa>0).map(x=>({raw:(+x.cash)+' '+(+x.visa)+' '+(+x.cash+ +x.visa),id:x.id,mc:+x.rem_cash,mv:+x.rem_visa,t:'#'+x.id.slice(0,6)+' · '+money(+x.cash+ +x.visa)+' · '+nm(x.staff_id)+' · '+fmt(x.created_at)+(+x.rem_cash<+x.cash||+x.rem_visa<+x.visa?' · مُرجَع جزئياً':'')})).filter(o=>{const q=$('r_q').value.trim().toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g,'');return !q||(o.t.replace(/,/g,'')+' '+o.raw).toLowerCase().includes(q)}),k=op.map(o=>o.id+o.mc+o.mv).join('|');
+  if(rs.dataset.k!==k){const v=rs.value;rs.dataset.k=k;rs.innerHTML='<option value="">اختر العملية…</option>'+op.map(o=>'<option value="'+o.id+'">'+esc(o.t)+'</option>').join('');rs.value=v;rs._op=op}
+  const o=(rs._op||[]).find(x=>x.id===rs.value);$('r_h').textContent=o?'المتبقي للإرجاع: كاش '+money(o.mc)+' · فيزا '+money(o.mv):''}
+ if(me.role!=='user'){$('dyl').innerHTML=DT==='err'?'<div class="bad">تعذر تحميل الإجمالي اليومي. تأكد من تشغيل migration_v18.</div>':DT&&DT.length?DT.map(d=>'<div class="it"><b>'+d.day+'</b> · صافي <b class="ltr">'+money(d.net_total)+' EGP</b><div>كاش '+money(d.net_cash)+' · فيزا '+money(d.net_visa)+'</div><div class="mu">مبيعات '+money(+d.sales_cash+ +d.sales_visa)+' ('+d.n_sales+') · مرتجعات '+money(+d.ret_cash+ +d.ret_visa)+' ('+d.n_returns+')</div></div>').join(''):'<div class="mu">لا توجد بيانات</div>'}
+ const pend2=P.filter(p=>!p.active).length;
+ $('stl').innerHTML=P.slice().sort((a,b)=>(a.active===b.active?0:a.active?1:-1)).map(p=>'<div class="it row"><span>'+esc(p.name)+' <span class="mu">@'+esc(p.username)+' · '+RL[p.role]+(p.active?'':' · <b class="bad">بانتظار التفعيل</b>')+(me.role!=='user'&&p.contact_email?' · '+esc(p.contact_email):'')+'</span></span>'+(me.role!=='user'?(p.active?'':'<button class="s p" data-a="actp" data-id="'+p.id+'">تفعيل</button>')+'<button class="s" data-a="prof" data-id="'+p.id+'">تعديل</button>':'')+'</div>').join('');
+ const tb=document.querySelector('.tabs [data-t="t4"]');if(tb)tb.textContent='الموظفون'+(me.role!=='user'&&pend2?' ('+pend2+')':'');
+ $('sthelp').hidden=me.role==='user';
+ $('invbox').hidden=me.role==='user'||!INVITES;
+ $('invl').innerHTML=INV.length?INV.map(i=>{const ex=!i.used&&new Date(i.expires_at)<new Date();return '<div class="it row"><span>@'+esc(i.username)+' · '+esc(i.name)+' <span class="mu">'+RL[i.role]+' · '+(i.used?'تم التسجيل '+fmt(i.used_at):ex?'منتهية':'بانتظار التسجيل · تنتهي '+fmt(i.expires_at))+'</span></span>'+(i.used?'':'<button class="s d" data-a="cinv" data-id="'+esc(i.username)+'">إلغاء</button>')+'</div>'}).join(''):'';
+}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-t]');if(t){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===t));['t1','t2','t3','t4','t6'].forEach(i=>$(i).hidden=i!==t.dataset.t);return}
+ const md=e.target.closest('[data-md]');if(md){mode=md.dataset.md;document.querySelectorAll('#modeBox button').forEach(b=>b.classList.toggle('on',b===md));render();return}
+ const m=e.target.closest('[data-m]');if(m){method=m.dataset.m;document.querySelectorAll('#mth button').forEach(b=>b.classList.toggle('on',b===m));$('w2').hidden=method!=='mixed';$('l1').textContent=method==='visa'?'مبلغ الفيزا':method==='mixed'?'مبلغ الكاش':'المبلغ بالجنيه';return}
+ const a=e.target.closest('[data-a]');if(!a)return;const id=a.dataset.id,act=a.dataset.a;
+ const run=p=>p.catch(x=>toast(x.message));
+ if(act==='cinv'){run(rpc('cancel_invite',{p_username:id}));return}
+ if(act==='exp'){opn.has(id)?opn.delete(id):opn.add(id);render();return}
+ if(act==='showdel'){showDel=!showDel;render();return}
+ if(act==='open'){modal('فتح شيفت (ستكون المسؤول عن الخزنة)',[{id:'t',l:'نوع الشيفت',v:'auto',o:[['auto','تلقائي حسب الوقت'],['morning','صباحي (8-4)'],['evening','مسائي (4-12)'],['night','ليلي (12-8)']]}],f=>rpc('open_shift',{p_type:f.t}))}
+ else if(act==='leave')run(rpc('leave_shift'));
+ else if(act==='mleave')run(rpc('set_member_left',{p_staff:id}));
+ else if(act==='close'){const sid=cur().id,t=tot(sid);modal('إغلاق الشيفت',[{id:'c',l:'الكاش الفعلي في الدرج (المسجل '+money(t.c)+')',n:1},{id:'v',l:'الفيزا الفعلي من الجهاز (المسجل '+money(t.v)+')',n:1},{id:'n',l:'ملاحظة (اختياري)'}],f=>{
+  const c=num(f.c),v=num(f.v);if(isNaN(c)||isNaN(v)||f.c===''||f.v==='')throw new Error('أدخل المبلغين الفعليين');return rpc('close_shift',{p_cash:c,p_visa:v,p_note:f.n,p_shift:sid})})}
+ else if(act==='closep'){const sid=cur().id;modal('إغلاق بدون جرد',[{id:'n',l:'ملاحظة (اختياري) — يبقى الشيفت بانتظار إدخال الجرد'}],f=>rpc('close_shift',{p_cash:null,p_visa:null,p_note:f.n,p_shift:sid}))}
+ else if(act==='cnt'){const t=tot(id);modal('إدخال الجرد',[{id:'c',l:'الكاش الفعلي'+(me.role!=='user'?' (المسجل '+money(t.c)+')':''),n:1},{id:'v',l:'الفيزا الفعلي'+(me.role!=='user'?' (المسجل '+money(t.v)+')':''),n:1},{id:'n',l:'ملاحظة (اختياري)'}],f=>{const c=num(f.c),v=num(f.v);if(isNaN(c)||isNaN(v)||f.c===''||f.v==='')throw new Error('أدخل المبلغين الفعليين');return rpc('submit_count',{p_shift:id,p_cash:c,p_visa:v,p_note:f.n})})}
+ else if(act==='edit'){const x=SA.find(s=>s.id===id);modal('تعديل عملية #'+id.slice(0,6),[{id:'c',l:'الكاش',v:x.cash,n:1},{id:'v',l:'الفيزا',v:x.visa,n:1},{id:'r',l:'سبب التعديل (إلزامي)'}],f=>{
+  const c=num(f.c),v=num(f.v);if(isNaN(c)||isNaN(v)||c+v<=0)throw new Error('مبالغ غير صحيحة');return rpc('edit_sale',{p_id:id,p_cash:c,p_visa:v,p_reason:f.r})})}
+ else if(act==='void'){modal('حذف العملية',[{id:'r',l:'سبب الحذف (إلزامي)'}],f=>rpc('void_sale',{p_id:id,p_reason:f.r}))}
+ else if(act==='delsh'){modal('حذف الشيفت',[{id:'r',l:'سبب حذف الشيفت (إلزامي) — يُخفى الشيفت وعملياته من الحسابات ويبقى في سجل التدقيق'}],f=>rpc('delete_shift',{p_id:id,p_reason:f.r}))}
+ else if(act==='purge'){modal('حذف نهائي للشيفت',[{id:'r',l:'السبب (إلزامي)'},{id:'k',l:'للتأكيد اكتب: حذف نهائي — لا يمكن التراجع، وتُحفظ تفاصيل كل العمليات في سجل التدقيق'}],f=>{if(f.k!=='حذف نهائي')throw new Error('اكتب «حذف نهائي» للتأكيد');return rpc('purge_shift',{p_id:id,p_reason:f.r})})}
+ else if(act==='resh'){modal('استعادة الشيفت',[{id:'r',l:'سبب الاستعادة (إلزامي)'}],f=>rpc('restore_shift',{p_id:id,p_reason:f.r}))}
+ else if(act==='addc'){const k=crypto.randomUUID();modal('إضافة عملية لشيفت مغلق',[{id:'w',l:'الموظف صاحب العملية',v:me.id,o:P.filter(p=>p.active).map(p=>[p.id,p.name])},{id:'c',l:'الكاش',v:'0',n:1},{id:'v',l:'الفيزا',v:'0',n:1},{id:'r',l:'سبب الإضافة (إلزامي)'}],f=>{
+  const c=num(f.c),v=num(f.v);if(isNaN(c)||isNaN(v)||c+v<=0)throw new Error('مبالغ غير صحيحة');return rpc('add_sale_closed',{p_shift:id,p_staff:f.w||null,p_cash:c,p_visa:v,p_reason:f.r,p_key:k})})}
+ else if(act==='actp'){const p=P.find(x=>x.id===id);run(rpc('manager_set_profile',{p_id:id,p_name:p.name,p_contact:p.contact_email||'',p_role:p.role,p_active:true}))}
+ else if(act==='prof'){const p=P.find(x=>x.id===id);modal('تعديل: @'+p.username,[{id:'n',l:'الاسم الظاهر في التطبيق',v:p.name},{id:'e',l:'البريد الحقيقي (للتواصل فقط)',v:p.contact_email||''},{id:'r',l:'الصلاحية',v:p.role,o:[['user','مستخدم'],['admin','أدمن'],['manager','مدير']]},{id:'a',l:'الحالة',v:String(p.active),o:[['true','مفعّل'],['false','موقوف']]}],f=>rpc('manager_set_profile',{p_id:id,p_name:f.n,p_contact:f.e,p_role:f.r,p_active:f.a==='true'}))}
+});
+$('q').oninput=render;$('r_q').oninput=render;$('pf').onchange=render;
+$('addS').onclick=async()=>{
+ let c=0,v=0;const x=num($('a1').value);
+ if(method==='cash')c=x;else if(method==='visa')v=x;else{c=x;v=num($('a2').value)}
+ if(isNaN(c)||isNaN(v)||c+v<=0)return toast('أدخل مبلغًا صحيحًا');
+ if(!pend)pend=crypto.randomUUID();$('addS').disabled=true;
+ try{await rpc('add_sale',{p_cash:c,p_visa:v,p_key:pend});pend=null;$('a1').value='';$('a2').value='';toast('تم تسجيل '+money(c+v)+' EGP')}
+ catch(e){toast(e.message)}$('addS').disabled=false;
+};
+document.addEventListener('click',async e=>{
+ if(!e.target.closest('#addR'))return;
+ const c=num($('r_c').value),v=num($('r_v').value),r=$('r_r').value.trim();
+ const sid=$('r_s').value;if(!sid)return toast('اختر العملية الأصلية');
+ if(isNaN(c)||isNaN(v)||c+v<=0)return toast('أدخل مبلغ المرتجع');
+ if(!r)return toast('اكتب سبب المرتجع');
+ if(!pendR)pendR=crypto.randomUUID();e.target.disabled=true;
+ try{await rpc('add_return',{p_sale:sid,p_cash:c,p_visa:v,p_reason:r,p_key:pendR});pendR=null;$('r_c').value='';$('r_v').value='';$('r_r').value='';toast('تم تسجيل مرتجع '+money(c+v)+' EGP')}catch(x){toast(x.message)}
+ const b=$('addR');if(b)b.disabled=false;
+});
+$('csv').onclick=()=>{
+ const q=$('q').value.trim().toLowerCase(),pid=pidSel();
+ const rows=[['التاريخ','الموظف','الإجراء','التفاصيل','رقم']].concat(AU.filter(a=>(!pid||a.actor_id===pid)&&(!q||(fmt(a.at)+' '+a.actor_name+' '+a.action+' '+a.detail).toLowerCase().includes(q))).map(a=>[fmt(a.at),a.actor_name,a.action,a.detail,a.id]));
+ const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+ const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='audit.csv';l.click();URL.revokeObjectURL(u);
+};
+$('ver').onclick=async()=>{const{data,error}=await sb.rpc('verify_audit');if(error)return toast(error.message);toast(data[0].ok?'سجل التدقيق سليم ✓':'تم اكتشاف تلاعب عند السجل #'+data[0].bad_id)};
+let rt=null,rtT=null;
+function startRealtime(){
+ if(rt)return;
+ try{rt=sb.channel('live').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(rtT);rtT=setTimeout(()=>{if($('modal').hidden)load()},300)}).subscribe()}catch(e){rt=null}
+}
+async function out(){clearInterval(timer);if(rt){try{sb.removeChannel(rt)}catch(e){}rt=null}await sb.auth.signOut();me=null;$('app').hidden=true;$('pend').hidden=true;$('login').hidden=false}
+$('lo').onclick=out;$('lo2').onclick=out;
+$('tosu').hidden=!SIGNUP;
+$('sthelp').textContent='الموظف الجديد يسجّل بنفسه من شاشة الدخول (مستخدم جديد؟ إنشاء حساب)، ثم يظهر هنا بانتظار التفعيل: اضغط «تفعيل» أو عدّل اسمه وصلاحيته.';
+$('tosu').onclick=()=>{$('login').hidden=true;$('signup').hidden=false};
+$('sub').onclick=()=>{$('signup').hidden=true;$('login').hidden=false};
+$('dosu').onclick=async()=>{
+ const u=$('su_u').value.trim().toLowerCase(),em=$('su_e').value.trim().toLowerCase(),p=$('su_p').value;
+ if(!/^[a-z0-9._-]{3,30}$/.test(u))return toast('اسم المستخدم: حروف إنجليزية وأرقام فقط (3 إلى 30)');
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('اكتب بريدًا إلكترونيًا صحيحًا');
+ if(p.length<8)return toast('كلمة المرور 8 أحرف على الأقل');
+ if(p!==$('su_p2').value)return toast('كلمتا المرور غير متطابقتين');
+ $('dosu').disabled=true;
+ const{data,error}=await sb.auth.signUp({email:em,password:p,options:{data:{username:u}}});
+ $('dosu').disabled=false;
+ if(error)return toast(/already/i.test(error.message)?'هذا البريد مسجل بالفعل، سجّل الدخول':/database error/i.test(error.message)?'اسم المستخدم مستخدم بالفعل، اختر اسمًا آخر':'تعذر التسجيل: '+error.message);
+ $('su_p').value='';$('su_p2').value='';$('signup').hidden=true;
+ if(!data.session){$('login').hidden=false;return toast('تم إنشاء الحساب، سجّل الدخول ثم انتظر تفعيل المدير')}
+ start();
+};
+$('ib').onclick=async()=>{try{await rpc('create_invite',{p_username:$('iu').value,p_name:$('iname').value,p_role:$('irole').value,p_code:$('ic').value.trim()});$('iu').value='';$('iname').value='';$('ic').value='';toast('تم إنشاء الدعوة')}catch(e){toast(e.message)}};
+$('go').onclick=async()=>{
+ const x=$('em').value.trim();let email=x.toLowerCase();
+ if(x&&!x.includes('@')){try{const{data}=await sb.rpc('login_email',{p_username:x});email=data||uemail(x)}catch(e){email=uemail(x)}}
+ const{error}=await sb.auth.signInWithPassword({email,password:$('pw').value});
+ if(error)return toast('بيانات الدخول غير صحيحة');$('pw').value='';start()};
+$('toforgot').onclick=()=>{$('login').hidden=true;$('forgot').hidden=false};
+$('fgback').onclick=()=>{$('forgot').hidden=true;$('login').hidden=false};
+$('dofg').onclick=async()=>{
+ const x=$('fg_u').value.trim();if(!x)return;let email=x.toLowerCase();
+ if(!x.includes('@')){try{const{data}=await sb.rpc('login_email',{p_username:x});email=data||''}catch(e){email=''}}
+ if(email.endsWith('@elite.local'))return toast('هذا الحساب بلا بريد حقيقي: اطلب من الأدمن أو المدير تغيير كلمة المرور');
+ if(email){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error&&/rate|seconds|limit/i.test(error.message))return toast('حاول بعد دقيقة')}
+ toast('إن كان الحساب موجودًا فسيصل رابط الاستعادة إلى بريده');
+};
+$('dors').onclick=async()=>{
+ const p=$('rs_p').value;
+ if(p.length<8)return toast('كلمة المرور 8 أحرف على الأقل');
+ if(p!==$('rs_p2').value)return toast('كلمتا المرور غير متطابقتين');
+ const{error}=await sb.auth.updateUser({password:p});
+ if(error)return toast('تعذر الحفظ: '+error.message);
+ recovering=false;$('rs_p').value='';$('rs_p2').value='';
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ await sb.auth.signOut();HIDE_ALL();$('login').hidden=false;toast('تم تغيير كلمة المرور، سجّل الدخول');
+};
+async function start(){
+ if(recovering){HIDE_ALL();$('reset').hidden=false;return}
+ const{data}=await sb.auth.getUser();if(!data.user){$('login').hidden=false;return}
+ $('login').hidden=true;await load();me=P.find(p=>p.id===data.user.id);
+ if(!me||!me.active){me=null;$('pend').hidden=false;return}
+ $('app').hidden=false;await loadDaily();await loadRet();render();startRealtime();clearInterval(timer);timer=setInterval(()=>{if($('modal').hidden)load()},8000);
+}
+start();
+</script>
+</body>
+</html>
